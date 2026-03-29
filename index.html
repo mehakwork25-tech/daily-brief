@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Daily Brief"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Daily Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Syne:wght@400;500;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a0a;--surface:#141414;--surface2:#1c1c1c;
+  --border:rgba(255,255,255,0.07);--text:#f0ece4;--muted:#6b6760;
+  --accent:#e8d5a3;--accent2:#a89878;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+
+.header{padding:calc(var(--safe-top)+16px) 20px 0;flex-shrink:0;background:var(--bg)}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.app-title{font-family:'DM Serif Display',serif;font-size:26px;letter-spacing:-0.5px}
+.app-title span{color:var(--accent);font-style:italic}
+.date-chip{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;padding-top:4px}
+.key-btn{background:none;border:1px solid var(--border);border-radius:8px;color:var(--muted);font-size:10px;font-family:'DM Mono',monospace;padding:5px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0;line-height:1.4}
+.key-btn.set{border-color:rgba(232,213,163,0.3);color:var(--accent2)}
+
+.progress-wrap{margin-bottom:16px}
+.progress-label{display:flex;justify-content:space-between;margin-bottom:6px}
+.progress-label span{font-size:10px;color:var(--muted);letter-spacing:0.5px;text-transform:uppercase;font-family:'DM Mono',monospace}
+.pbar{height:2px;background:var(--surface2);border-radius:1px;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:1px;transition:width 1s ease}
+
+.tabs-scroll{overflow-x:auto;display:flex;gap:8px;padding-bottom:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs-scroll::-webkit-scrollbar{display:none}
+.tab{flex-shrink:0;font-size:11px;font-weight:500;letter-spacing:0.5px;text-transform:uppercase;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s;font-family:'Syne',sans-serif}
+.tab.on{background:var(--accent);color:#0a0a0a;border-color:var(--accent);font-weight:700}
+
+.scroll-area{flex:1;overflow-y:auto;padding:4px 20px calc(var(--safe-bot)+80px);-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll-area::-webkit-scrollbar{display:none}
+.panel{display:none;animation:fadeUp 0.3s ease}
+.panel.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:12px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent)}
+.card-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tag{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:20px;font-family:'DM Mono',monospace}
+.src-link{font-size:10px;color:var(--muted);text-decoration:none;font-family:'DM Mono',monospace}
+.src-link:hover{color:var(--accent)}
+.headline{font-family:'DM Serif Display',serif;font-size:18px;line-height:1.3;color:var(--text);margin-bottom:10px;letter-spacing:-0.2px}
+.summary{font-size:13px;line-height:1.65;color:var(--muted);margin-bottom:10px}
+.why-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:4px;font-family:'DM Mono',monospace}
+.why{font-size:13px;line-height:1.65;color:#b8b0a0;margin-bottom:12px}
+.sowhat{border-left:2px solid var(--accent2);padding:8px 12px;margin-bottom:14px;border-radius:0 8px 8px 0;background:rgba(232,213,163,0.04)}
+.sowhat-label{font-size:9px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);margin-bottom:3px;font-family:'DM Mono',monospace}
+.sowhat-text{font-size:13px;line-height:1.6;color:var(--accent);font-weight:500}
+.deep-btn{width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-size:12px;font-family:'Syne',sans-serif;font-weight:500;cursor:pointer;text-align:center;transition:all 0.2s}
+.deep-btn:active{background:var(--surface);transform:scale(0.98)}
+
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;padding:12px 20px calc(var(--safe-bot)+12px);background:linear-gradient(transparent,var(--bg) 30%);display:flex;justify-content:center;pointer-events:none;z-index:10}
+.refresh-btn{pointer-events:all;background:var(--surface);border:1px solid var(--border);color:var(--text);font-size:12px;font-family:'Syne',sans-serif;font-weight:500;letter-spacing:0.5px;padding:12px 28px;border-radius:30px;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:8px}
+.refresh-btn:disabled{opacity:0.4;cursor:default}
+.refresh-btn:not(:disabled):active{transform:scale(0.97)}
+.spin{display:inline-block}
+@keyframes rotate{to{transform:rotate(360deg)}}
+.spinning{animation:rotate 1s linear infinite}
+
+.loading{padding:40px 0;text-align:center}
+.loading-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);display:inline-block;margin:0 3px;animation:pulse 1.2s ease-in-out infinite}
+.loading-dot:nth-child(2){animation-delay:0.2s}
+.loading-dot:nth-child(3){animation-delay:0.4s}
+@keyframes pulse{0%,100%{opacity:0.2;transform:scale(0.8)}50%{opacity:1;transform:scale(1)}}
+.loading p{font-size:12px;color:var(--muted);margin-top:12px;font-family:'DM Mono',monospace;letter-spacing:0.5px}
+
+.empty{padding:40px 20px;text-align:center;font-size:13px;color:var(--muted);line-height:1.8}
+.empty strong{color:var(--text);display:block;margin-bottom:8px;font-size:15px}
+
+/* MODALS */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:100;display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(4px)}
+.overlay.hidden{display:none}
+
+.sheet{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:32px 24px calc(var(--safe-bot)+32px);width:100%;max-width:480px}
+.sheet h2{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px;color:var(--text);display:flex;align-items:center;gap:10px}
+.free-badge{display:inline-block;background:rgba(15,110,86,0.2);color:#4caf88;border:1px solid rgba(15,110,86,0.3);border-radius:6px;font-size:9px;font-family:'DM Mono',monospace;font-weight:700;letter-spacing:0.8px;padding:2px 8px;text-transform:uppercase}
+.sheet>p{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:20px}
+.steps{margin-bottom:20px;display:flex;flex-direction:column;gap:12px}
+.step{display:flex;gap:12px;align-items:flex-start}
+.step-num{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#0a0a0a;font-size:11px;font-weight:700;font-family:'DM Mono',monospace;display:flex;align-items:center;justify-content:center;margin-top:2px}
+.step-text{font-size:12px;color:var(--muted);line-height:1.6}
+.step-text a{color:var(--accent);text-decoration:none;font-weight:600}
+.step-text strong{color:var(--text)}
+.sheet input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:13px;font-family:'DM Mono',monospace;color:var(--text);outline:none;margin-bottom:12px;letter-spacing:0.3px}
+.sheet input:focus{border-color:var(--accent2)}
+.sheet input::placeholder{color:var(--muted)}
+.sheet input.error{border-color:#c0392b}
+.save-btn{width:100%;padding:14px;background:var(--accent);color:#0a0a0a;border:none;border-radius:12px;font-size:14px;font-family:'Syne',sans-serif;font-weight:700;cursor:pointer}
+.modal-note{font-size:11px;color:var(--muted);text-align:center;margin-top:12px;font-family:'DM Mono',monospace;line-height:1.6}
+
+.deeper-sheet{background:var(--surface);border:1px solid var(--border);border-radius:24px 24px 0 0;padding:24px 24px calc(var(--safe-bot)+24px);width:100%;max-width:480px;max-height:80vh;display:flex;flex-direction:column}
+.deeper-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-shrink:0}
+.deeper-header h3{font-family:'DM Serif Display',serif;font-size:18px;color:var(--text)}
+.close-btn{background:none;border:none;color:var(--muted);font-size:24px;cursor:pointer;line-height:1;padding:0 4px}
+.deeper-body{overflow-y:auto;flex:1;font-size:13px;line-height:1.8;color:#b8b0a0;scrollbar-width:none}
+.deeper-body::-webkit-scrollbar{display:none}
+.deeper-body p{margin-bottom:14px}
+.deeper-body strong{color:var(--text)}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div>
+      <div class="app-title">Daily <span>Brief</span></div>
+      <div class="date-chip" id="dateLabel"></div>
+    </div>
+    <button class="key-btn" id="keyBtn" onclick="openKeyModal()">⚙ Add Key</button>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>8-month arc</span>
+      <span id="progressPct"></span>
+    </div>
+    <div class="pbar"><div class="pfill" id="pfill"></div></div>
+  </div>
+  <div class="tabs-scroll" id="tabs"></div>
+</div>
+
+<div class="scroll-area" id="scrollArea">
+  <div id="panels"></div>
+</div>
+
+<div class="bottom-nav">
+  <button class="refresh-btn" id="refreshBtn" onclick="refresh()">
+    <span class="spin" id="spinIcon">↻</span> Refresh stories
+  </button>
+</div>
+
+<!-- GEMINI KEY MODAL -->
+<div class="overlay hidden" id="keyOverlay">
+  <div class="sheet">
+    <h2>Gemini API Key <span class="free-badge">100% free</span></h2>
+    <p>No credit card. No cost. Takes 2 minutes with your Google account.</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-text">Open <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> and sign in with Google</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-text">Tap <strong>"Create API Key"</strong> → copy the key that appears</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-text">Paste it below and hit Save</div>
+      </div>
+    </div>
+    <input type="password" id="keyInput" placeholder="AIzaSy..." autocomplete="off" spellcheck="false"/>
+    <button class="save-btn" onclick="saveKey()">Save &amp; Start Reading</button>
+    <p class="modal-note">Stored only on this device · Never leaves your browser except to Google</p>
+  </div>
+</div>
+
+<!-- GO DEEPER MODAL -->
+<div class="overlay hidden" id="deeperOverlay" onclick="handleDeeperBackdrop(event)">
+  <div class="deeper-sheet">
+    <div class="deeper-header">
+      <h3>Go Deeper</h3>
+      <button class="close-btn" onclick="closeDeeperModal()">×</button>
+    </div>
+    <div class="deeper-body" id="deeperBody"></div>
+  </div>
+</div>
+
+<script>
+const TOPICS = [
+  {id:'ai',       label:'AI',          tag:'#E6F1FB', tagColor:'#185FA5'},
+  {id:'design',   label:'Design',      tag:'#EEEDFE', tagColor:'#534AB7'},
+  {id:'strategy', label:'Strategy',    tag:'#E1F5EE', tagColor:'#0F6E56'},
+  {id:'geo',      label:'Geo',         tag:'#FAECE7', tagColor:'#993C1D'},
+  {id:'invest',   label:'Invest',      tag:'#FAEEDA', tagColor:'#854F0B'},
+  {id:'vc',       label:'Startups/VC', tag:'#FBEAF0', tagColor:'#993556'},
+];
+
+const SYSTEM = `You are a sharp, opinionated friend who's done the reading. You brief someone very specific:
+
+WHO THEY ARE: Visual designer in Bengaluru transitioning into brand strategy. Day job: branding, pitch decks, logo design, ad campaigns. Feeling behind on AI. Doing an 8-month self-learning challenge starting March 2026.
+
+THEIR TRUSTED SOURCES:
+- Design/Strategy: Books — Rebrand Right, No BS Strategy, The Design of Everyday Things, Design Brand Identity, Six Disciplines of Strategic Thinking. People — Chris Do, Anik Jain (podcast + socials), Ogilvy, Elephant Design.
+- AI: Follow Anthropic and Claude closely. Vaibhav Sinsity podcasts and socials. Surface other key AI thinkers they should know.
+- Geopolitics: Faye D'Souza. Trusted news channels only. No sensationalism, no noise.
+- Investments: Reliable Indian finance influencers. Beginner-friendly framing.
+- Business/Startups/VC: Nikhil Kamath, Raj Shamani, Tanmay Bhatt, Birla and Tata groups. Books — Zero to One, Before You Startup, Profitable Growth, Build Don't Talk, Psychology of Money, Start With Why.
+
+FOR EACH STORY RETURN:
+- headline: punchy, direct, no clickbait
+- summary: 2-3 sentences, what actually happened, zero fluff
+- why: why it matters to THIS person specifically. Start with "Because". Connect to their design→strategy transition, Bengaluru context, or learning goals. Never generic.
+- sowhat: ONE sentence only. The single most important takeaway.
+- link: a real, working URL to the best source
+- source: name of the source (e.g. "TechCrunch", "The Hindu", "YourStory")
+
+TONE: Sharp friend who's done the reading. Allergic to fluff. Opinionated. If something is noise, skip it. If it's a big deal, say so. Short paragraphs.
+
+CRITICAL: Return ONLY a valid JSON array. No markdown fences, no preamble, no explanation after. Just the array:
+[{"headline":"...","summary":"...","why":"...","sowhat":"...","link":"https://...","source":"..."}]`;
+
+const PROMPTS = {
+  ai: `Search the web and find the 2-3 most important AI stories happening RIGHT NOW today. Priority order: (1) Anthropic/Claude — new model releases, product updates, research papers, announcements. (2) AI tools that would genuinely change how a visual designer or brand strategist works. (3) Key moves by Google DeepMind, OpenAI, Meta AI — only if genuinely significant. Surface Vaibhav Sinsity's latest content if you can find it. Skip hype. Surface signal. Today is ${new Date().toDateString()}.`,
+
+  design: `Search the web and find the 2-3 most important design and branding stories happening RIGHT NOW. Priority: (1) Major rebrandings in the last week — who, what changed, what the strategy behind it was. (2) Chris Do's most recent posts or podcast content. Anik Jain's latest. Ogilvy campaigns making news. (3) How AI is actually changing the day-to-day workflow of visual designers — real tools, debates, case studies. (4) Indian design scene — Elephant Design projects, notable Indian brand campaigns. Today is ${new Date().toDateString()}.`,
+
+  strategy: `Search the web and find the 2-3 most important brand strategy or business strategy stories happening RIGHT NOW. Priority: (1) Real, specific case studies of brand positioning working or failing — name the brand, what happened, why it matters. (2) Strategic moves by major companies that expose something true about how business strategy works. (3) Frameworks or ideas getting traction in the strategy world right now. Connect to No BS Strategy or Six Disciplines of Strategic Thinking where genuinely relevant. Today is ${new Date().toDateString()}.`,
+
+  geo: `Search the web and find the 2-3 most important geopolitics stories affecting India RIGHT NOW. Scope: India-US relations, India-China border or trade, India-Pakistan, tech policy affecting Indian companies, global economic events with direct India impact. Faye D'Souza standard — factual, sourced, no sensationalism, no opinion dressed as news. Today is ${new Date().toDateString()}.`,
+
+  invest: `Search the web and find the 2-3 most important investment stories relevant to a young Indian professional starting to invest RIGHT NOW. Priority: (1) What happened in Indian markets this week and what it actually means. (2) IPOs, startup valuations, or funding rounds with a retail investor angle. (3) Practical personal finance insights — SIPs, mutual funds, gold, NPS — beginner-relevant. No jargon walls. Nikhil Kamath's latest takes if available. Today is ${new Date().toDateString()}.`,
+
+  vc: `Search the web and find the 2-3 most important Indian startup and VC stories happening RIGHT NOW. Priority: (1) Significant funding rounds — who raised, from whom, at what valuation, what it signals about the market. (2) Bengaluru startup ecosystem news — new companies, exits, collapses. (3) Nikhil Kamath, Raj Shamani, or Tanmay Bhatt's latest takes on the startup world. (4) Peak XV, Accel, or Blume Ventures portfolio moves. (5) Tata or Birla group innovation or startup investments. Today is ${new Date().toDateString()}.`,
+};
+
+const DEEPER_SYSTEM = `You brief a visual designer in Bengaluru transitioning into brand strategy. Day job: branding, pitch decks, logo design, ad campaigns. 8-month self-learning challenge: AI, design, strategy, geopolitics, investments, startups/VC. Trusted voices: Chris Do, Anik Jain, Ogilvy, Anthropic/Claude, Vaibhav Sinsity, Faye D'Souza, Nikhil Kamath, Raj Shamani, Tanmay Bhatt.
+
+Give them a deeper dive using this exact structure. Use ** for bold section headers:
+
+**The full picture**
+3-4 sentences of real context. Who are the key players, what's the backstory, what's actually going on underneath the headline.
+
+**Why this matters for where you're headed**
+2-3 sentences. Be specific — connect to their design-to-strategy transition, Bengaluru startup scene, or their 8-month learning arc.
+
+**Who to follow on this**
+2-3 real, named people with a one-line reason each. Instagram handles, LinkedIn names, podcast hosts — whoever actually owns this topic.
+
+**What to read or watch next**
+2-3 specific resources. Real titles — a book chapter, a named podcast episode, a YouTube video title, a specific article. Not vague categories.
+
+**The one thing to remember**
+One sentence in bold. The thing that should stick.
+
+Tone: mentor who deeply respects their time. Sharp and direct. Zero filler.`;
+
+const GEMINI_MODEL = 'gemini-2.0-flash';
+const GEMINI_URL = key =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${key}`;
+
+const cache = {};
+let activeTab = 'ai';
+
+// Date + progress
+const now = new Date();
+document.getElementById('dateLabel').textContent =
+  now.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const start = new Date('2026-03-29'), end = new Date('2026-11-29');
+const pct = Math.min(100, Math.max(1, Math.round(((now-start)/(end-start))*100)));
+const monthNum = Math.max(1, Math.min(8, Math.ceil(((now-start)/(end-start))*8)));
+document.getElementById('pfill').style.width = pct + '%';
+document.getElementById('progressPct').textContent = `Month ${monthNum} of 8`;
+
+// Build tabs + panels
+TOPICS.forEach((t, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'tab' + (i===0?' on':'');
+  btn.textContent = t.label;
+  btn.dataset.id = t.id;
+  btn.onclick = () => switchTab(t.id);
+  document.getElementById('tabs').appendChild(btn);
+
+  const panel = document.createElement('div');
+  panel.className = 'panel' + (i===0?' on':'');
+  panel.id = 'panel-' + t.id;
+  document.getElementById('panels').appendChild(panel);
+});
+
+// Init
+updateKeyBtn();
+if (localStorage.getItem('gemini_key')) loadTopic('ai');
+else { openKeyModal(); showNoKeyState('ai'); }
+
+function updateKeyBtn() {
+  const btn = document.getElementById('keyBtn');
+  const has = !!localStorage.getItem('gemini_key');
+  btn.textContent = has ? '⚙ Key saved' : '⚙ Add Key';
+  btn.className = 'key-btn' + (has ? ' set' : '');
+}
+
+function showNoKeyState(id) {
+  document.getElementById('panel-'+id).innerHTML =
+    `<div class="empty"><strong>Add your free Gemini key to start</strong>Tap "⚙ Add Key" above — 2 minutes, no card needed.</div>`;
+}
+
+function switchTab(id) {
+  activeTab = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.id===id));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id==='panel-'+id));
+  document.getElementById('scrollArea').scrollTop = 0;
+  if (!cache[id]) {
+    if (!localStorage.getItem('gemini_key')) showNoKeyState(id);
+    else loadTopic(id);
+  }
+}
+
+async function callGemini(key, systemText, userText, useSearch=true) {
+  const body = {
+    systemInstruction: { parts: [{ text: systemText }] },
+    contents: [{ role: 'user', parts: [{ text: userText }] }],
+    generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+  };
+  if (useSearch) body.tools = [{ googleSearch: {} }];
+
+  const res = await fetch(GEMINI_URL(key), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const err = await res.json().catch(()=>({}));
+    if (res.status===400||res.status===403||res.status===401) throw new Error('INVALID_KEY');
+    throw new Error(err.error?.message || 'Error '+res.status);
+  }
+
+  const data = await res.json();
+  return (data.candidates?.[0]?.content?.parts||[])
+    .filter(p=>p.text).map(p=>p.text).join('');
+}
+
+async function loadTopic(id) {
+  const key = localStorage.getItem('gemini_key');
+  if (!key) { openKeyModal(); return; }
+
+  const panel = document.getElementById('panel-'+id);
+  const topic = TOPICS.find(t=>t.id===id);
+  panel.innerHTML = `<div class="loading"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span><p>Searching the web...</p></div>`;
+  setRefreshState(true);
+
+  try {
+    const text = await callGemini(key, SYSTEM, PROMPTS[id], true);
+    const clean = text.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    const match = clean.match(/\[[\s\S]*\]/);
+    if (!match) throw new Error('No stories returned — try refreshing');
+    const stories = JSON.parse(match[0]);
+    cache[id] = stories;
+    renderStories(panel, stories, topic);
+  } catch(e) {
+    if (e.message==='INVALID_KEY') {
+      panel.innerHTML = `<div class="empty"><strong>Invalid API key</strong>Tap ⚙ above to update it.</div>`;
+    } else {
+      panel.innerHTML = `<div class="empty"><strong>Couldn't load</strong>${e.message}<br><br>Hit Refresh to try again.</div>`;
+    }
+  } finally {
+    setRefreshState(false);
+  }
+}
+
+function renderStories(panel, stories, topic) {
+  if (!stories?.length) {
+    panel.innerHTML = `<div class="empty">Nothing worth reading today. Refresh to try again.</div>`;
+    return;
+  }
+  panel.innerHTML = stories.map(s => `
+    <div class="card">
+      <div class="card-meta">
+        <span class="tag" style="background:${topic.tag};color:${topic.tagColor}">${topic.label}</span>
+        ${s.link?`<a class="src-link" href="${s.link}" target="_blank" rel="noopener">${s.source||'Read'} →</a>`:''}
+      </div>
+      <div class="headline">${s.headline}</div>
+      <div class="summary">${s.summary}</div>
+      <div class="why-label">Why it matters to you</div>
+      <div class="why">${s.why}</div>
+      <div class="sowhat">
+        <div class="sowhat-label">So what</div>
+        <div class="sowhat-text">${s.sowhat}</div>
+      </div>
+      <button class="deep-btn">Go deeper on this →</button>
+    </div>
+  `).join('');
+
+  panel.querySelectorAll('.deep-btn').forEach((btn,i)=>{
+    btn._story = stories[i];
+    btn._topic = topic;
+    btn.onclick = ()=>goDeeper(btn);
+  });
+}
+
+async function goDeeper(btn) {
+  const key = localStorage.getItem('gemini_key');
+  if (!key) { openKeyModal(); return; }
+
+  const {_story:s, _topic:topic} = btn;
+  const overlay = document.getElementById('deeperOverlay');
+  const body = document.getElementById('deeperBody');
+
+  overlay.classList.remove('hidden');
+  body.innerHTML = `<div class="loading" style="padding:20px 0"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span></div>`;
+
+  try {
+    const text = await callGemini(
+      key, DEEPER_SYSTEM,
+      `Go deeper on this story:\n\nHeadline: "${s.headline}"\nTopic: ${topic.label}\nSummary: ${s.summary}`,
+      false
+    );
+    body.innerHTML = formatDeeper(text);
+  } catch(e) {
+    body.innerHTML = `<p style="color:var(--muted)">Couldn't load. Try again.</p>`;
+  }
+}
+
+function formatDeeper(text) {
+  return text.split('\n\n').map(para => {
+    const html = para
+      .replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>')
+      .replace(/\n/g,'<br>');
+    return `<p>${html}</p>`;
+  }).join('');
+}
+
+function closeDeeperModal(){ document.getElementById('deeperOverlay').classList.add('hidden'); }
+function handleDeeperBackdrop(e){ if(e.target===document.getElementById('deeperOverlay')) closeDeeperModal(); }
+
+function refresh(){
+  if (!localStorage.getItem('gemini_key')){ openKeyModal(); return; }
+  delete cache[activeTab];
+  loadTopic(activeTab);
+}
+
+function setRefreshState(on){
+  document.getElementById('refreshBtn').disabled = on;
+  document.getElementById('spinIcon').classList.toggle('spinning',on);
+}
+
+function openKeyModal(){
+  document.getElementById('keyOverlay').classList.remove('hidden');
+  const input = document.getElementById('keyInput');
+  const ex = localStorage.getItem('gemini_key');
+  if(ex) input.value = ex;
+  setTimeout(()=>input.focus(),100);
+}
+
+function saveKey(){
+  const input = document.getElementById('keyInput');
+  const val = input.value.trim();
+  if(!val || val.length < 20){
+    input.classList.add('error');
+    input.value='';
+    input.placeholder='Paste your AIzaSy... key here';
+    setTimeout(()=>{ input.classList.remove('error'); input.placeholder='AIzaSy...'; },2000);
+    return;
+  }
+  localStorage.setItem('gemini_key', val);
+  document.getElementById('keyOverlay').classList.add('hidden');
+  updateKeyBtn();
+  if(!cache[activeTab]) loadTopic(activeTab);
+}
+
+document.getElementById('keyInput').addEventListener('keydown', e=>{ if(e.key==='Enter') saveKey(); });
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
